@@ -103,7 +103,10 @@ class SiteService:
                 score += 1
             ranked.append((score, faq))
         ranked.sort(key=lambda item: (item[0], -item[1]["sort_order"]), reverse=True)
-        faq = ranked[0][1] if ranked and ranked[0][0] > 0 else next((row for row in faqs if row["intent"] == "who"), faqs[0])
+        who_faq = next((row for row in faqs if row["intent"] == "who"), None)
+        faq = ranked[0][1] if ranked and ranked[0][0] > 0 else (who_faq or faqs[0] if faqs else None)
+        if not faq:
+            return None
         sources = self.repository.decode_json(faq.get("sources_json"), [])
         actions = self.repository.decode_json(faq.get("actions_json"), [])
         result = {

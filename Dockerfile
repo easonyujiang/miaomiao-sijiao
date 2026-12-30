@@ -3,11 +3,10 @@ FROM python:3.12-slim
 WORKDIR /app
 
 COPY pyproject.toml .
-RUN pip install --no-cache-dir -e .
-
 COPY ewa/ ewa/
 COPY data/ data/
 COPY docs/schema.sql docs/
+RUN pip install --no-cache-dir -e .
 
 EXPOSE 8000
 

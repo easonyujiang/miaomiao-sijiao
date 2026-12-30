@@ -102,8 +102,24 @@ class RateLimiter:
         return max(0, self._requests_per_minute - len(valid))
 
 
-# 全局限流器实例
-rate_limiter = RateLimiter(requests_per_minute=60)
+# 全局限流器实例（进程级默认，可被 app.state 覆盖以支持测试隔离）
+_default_rate_limiters: dict[int, RateLimiter] = {
+    20: RateLimiter(requests_per_minute=20),
+    60: RateLimiter(requests_per_minute=60),
+}
+
+
+def get_rate_limiter(app, limit: int) -> RateLimiter:
+    """获取与当前应用实例绑定的限流器，支持测试隔离。"""
+    state = getattr(app, "state", None)
+    if state is not None:
+        attr = f"_rate_limiter_{limit}"
+        limiter = getattr(state, attr, None)
+        if limiter is None:
+            limiter = RateLimiter(requests_per_minute=limit)
+            setattr(state, attr, limiter)
+        return limiter
+    return _default_rate_limiters[limit]
 
 
 def create_rate_limit_middleware():
@@ -137,8 +153,7 @@ def create_rate_limit_middleware():
             )
             key = f"{client_ip}:{path}"
 
-            # 临时覆盖限流器配置
-            limiter = RateLimiter(requests_per_minute=limit)
+            limiter = get_rate_limiter(request.app, limit)
             if not limiter.is_allowed(key, now):
                 return JSONResponse(
                     status_code=429,

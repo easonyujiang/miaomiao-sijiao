@@ -14,6 +14,7 @@ POST /api/lesson/next_step     标记步骤完成/推进
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter
@@ -29,11 +30,18 @@ router = APIRouter(prefix="/api/lesson", tags=["lesson"])
 
 # ── 课程数据加载（数据访问属路由层职责） ───────────────────────
 
+def _safe_lesson_path(lesson_id: str) -> Path | None:
+    """返回课程 JSON 的安全路径，拒绝任何路径穿越字符。"""
+    if not lesson_id or ".." in lesson_id or "/" in lesson_id or "\\" in lesson_id:
+        return None
+    return LESSONS_DIR / f"{lesson_id}.json"
+
+
 def load_lesson(lesson_id: str) -> dict | None:
     """根据 lesson_id 加载课程 JSON 数据。"""
-    path = LESSONS_DIR / f"{lesson_id}.json"
-    if not path.exists():
-        jsons = list(LESSONS_DIR.glob("*.json"))
+    path = _safe_lesson_path(lesson_id)
+    if not path or not path.exists():
+        jsons = sorted(LESSONS_DIR.glob("*.json"))
         if not jsons:
             return None
         path = jsons[0]

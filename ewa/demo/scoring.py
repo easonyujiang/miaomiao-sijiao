@@ -106,7 +106,7 @@ async def score_answer_with_llm(
             for key in answer_key:
                 if key not in result["matched"]:
                     if _fuzzy_overlap(pt, key) > 0.5 or any(
-                        char in key for char in pt if len(char) >= 2
+                        phrase in key for phrase in (pt, pt.replace(" ", "")) if len(phrase) >= 2
                     ):
                         result["matched"].append(key)
                         if key in result["missed"]:
