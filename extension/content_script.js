@@ -238,9 +238,7 @@
     if (state.isPanelOpen) {
       panel.style.display = "flex";
       bubble.classList.add("miaomiao-bubble-active");
-      if (!state.lesson) {
-        renderLanding();
-      }
+      renderLanding();
     } else {
       panel.style.display = "none";
       bubble.classList.remove("miaomiao-bubble-active");

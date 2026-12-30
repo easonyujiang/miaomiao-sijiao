@@ -4,15 +4,26 @@
 提供 chat() 和 chat_json() 两个主要接口。
 
 优先级：Kimi → DeepSeek → 返回 None
+
+可通过环境变量覆盖默认 endpoint 和模型：
+- MOONSHOT_API_KEY / KIMI_API_KEY
+- MOONSHOT_BASE_URL（默认 https://api.moonshot.cn/v1）
+- MOONSHOT_MODEL（默认 moonshot-v1-8k）
+- DEEPSEEK_API_KEY
+- DEEPSEEK_BASE_URL（默认 https://api.deepseek.com/v1）
+- DEEPSEEK_MODEL（默认 deepseek-chat）
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Any
 
 from ewa.config import MOONSHOT_API_KEY, DEEPSEEK_API_KEY
+
+logger = logging.getLogger(__name__)
 
 
 class LLMClient:
@@ -23,19 +34,23 @@ class LLMClient:
     >>> result = await client.chat_json("你是JSON评分助手", "{...}")
     """
 
-    # Provider 配置
+    import os as _os
+
+    # Provider 配置（允许通过环境变量覆盖 endpoint、模型和温度）
     _PROVIDERS = [
         {
             "name": "kimi",
             "api_key_attr": "kimi_key",
-            "api_url": "https://api.moonshot.cn/v1/chat/completions",
-            "model": "moonshot-v1-8k",
+            "api_url": _os.getenv("MOONSHOT_BASE_URL", "https://api.moonshot.cn/v1").rstrip("/") + "/chat/completions",
+            "model": _os.getenv("MOONSHOT_MODEL", "moonshot-v1-8k"),
+            "temperature": float(_os.getenv("MOONSHOT_TEMPERATURE", "0.1")),
         },
         {
             "name": "deepseek",
             "api_key_attr": "deepseek_key",
-            "api_url": "https://api.deepseek.com/v1/chat/completions",
-            "model": "deepseek-chat",
+            "api_url": _os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1").rstrip("/") + "/chat/completions",
+            "model": _os.getenv("DEEPSEEK_MODEL", "deepseek-chat"),
+            "temperature": float(_os.getenv("DEEPSEEK_TEMPERATURE", "0.1")),
         },
     ]
 
@@ -80,7 +95,7 @@ class LLMClient:
                 system=system,
                 user=user,
                 max_tokens=max_tokens,
-                temperature=temperature,
+                temperature=provider.get("temperature", temperature),
                 timeout=timeout,
             )
             if result is not None:
@@ -147,8 +162,9 @@ class LLMClient:
                 )
                 if res.status_code == 200:
                     return res.json()["choices"][0]["message"]["content"]
-        except Exception:
-            pass
+                logger.warning("LLM %s 返回 %s: %s", api_url, res.status_code, res.text[:200])
+        except Exception as exc:
+            logger.warning("LLM %s 调用失败: %s", api_url, exc)
 
         return None
 
