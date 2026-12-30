@@ -116,6 +116,10 @@ def create_app(site_db_path: str | None = None) -> FastAPI:
     from ewa.community.api import router as community_router
     app.include_router(community_router)
 
+    # 🎮 沙盒引擎平台
+    from ewa.platform.sandbox.api import router as sandbox_router
+    app.include_router(sandbox_router)
+
     # 健康检查
     @app.get("/health")
     async def health():

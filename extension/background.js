@@ -27,4 +27,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === "PING") {
     sendResponse({ status: "ok" });
   }
+
+  if (msg.type === "SEEK_VIDEO") {
+    // 找到当前激活的视频标签页并转发
+    chrome.tabs
+      .query({ active: true, currentWindow: true })
+      .then(([tab]) => {
+        if (!tab || !tab.id) {
+          sendResponse({ ok: false, error: "no active tab" });
+          return;
+        }
+        chrome.tabs
+          .sendMessage(tab.id, { type: "SEEK_VIDEO", seconds: msg.seconds })
+          .then((res) => sendResponse(res || { ok: true }))
+          .catch((e) => sendResponse({ ok: false, error: e.message }));
+      })
+      .catch((e) => sendResponse({ ok: false, error: e.message }));
+    return true;
+  }
 });
