@@ -7,21 +7,25 @@
   "host_permissions": [
     "https://www.douyin.com/*",
     "https://www.bilibili.com/*",
-    "http://localhost:8000/*"
+    "http://localhost:8000/*",
+    "http://localhost:3000/*"
   ],
+  "externally_connectable": {
+    "matches": ["http://localhost:3000/*"]
+  },
   "background": {
     "service_worker": "background.js"
   },
   "content_scripts": [
     {
       "matches": ["https://www.douyin.com/video/*"],
-      "js": ["lib/howler.min.js", "lib/lottie.min.js", "lib/confetti.browser.js", "sound.js", "pet.js", "content/douyin.js"],
+      "js": ["lib/howler.min.js", "lib/lottie.min.js", "lib/confetti.browser.js", "sound.js", "pet.js", "content/douyin.js", "content/sandbox-bridge.js"],
       "css": ["content/style.css"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://www.bilibili.com/video/*"],
-      "js": ["lib/howler.min.js", "lib/lottie.min.js", "lib/confetti.browser.js", "sound.js", "pet.js", "content/bilibili.js"],
+      "js": ["lib/howler.min.js", "lib/lottie.min.js", "lib/confetti.browser.js", "sound.js", "pet.js", "content/bilibili.js", "content/sandbox-bridge.js"],
       "css": ["content/style.css"],
       "run_at": "document_idle"
     }
